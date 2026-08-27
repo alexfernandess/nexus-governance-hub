@@ -1,0 +1,17 @@
+{
+  "name": "HU-Project",
+  "short_name": "HU-Project",
+  "description": "Cockpit de Gestão de Portfólio - Gestão Ágil de Projetos aumentada por IA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b101a",
+  "theme_color": "#3b82f6",
+  "orientation": "landscape",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

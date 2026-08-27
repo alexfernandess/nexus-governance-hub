@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comunidade AGHU - Capacity Planning</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuração de Cores -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        hublue: { 900: '#003366', 800: '#004b87', core: '#0a192f' },
+                        action: { blue: '#007acc', hover: '#005a9e' },
+                        alert: { orange: '#f97316', red: '#ef4444' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base e Transições */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        /* Glassmorphism Utilities */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+        }
+        
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Iceberg Visual Styles */
+        .iceberg-top {
+            background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+        }
+        .dark .iceberg-top {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+        }
+        
+        .iceberg-water-line {
+            height: 4px;
+            background: #38bdf8;
+            width: 100%;
+            position: relative;
+        }
+        .dark .iceberg-water-line { background: #0369a1; }
+        
+        .iceberg-bottom {
+            background: linear-gradient(180deg, #003366 0%, #0f172a 100%);
+        }
+        
+        /* Efeito de Gradiente no Fundo (Ambient) */
+        .bg-ambient {
+            position: fixed;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 122, 204, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .dark .bg-ambient {
+            background: radial-gradient(circle at 50% 50%, rgba(0, 122, 204, 0.1) 0%, transparent 40%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen relative overflow-x-hidden flex">
+    
+    <div class="bg-ambient"></div>
+
+    <!-- Barra Lateral (Sidebar) com Tailwind group -->
+    <aside id="sidebar" class="group flex flex-col glass-card h-screen sticky top-0 transition-all duration-300 w-64 overflow-hidden shrink-0 border-r border-slate-200 dark:border-slate-800 z-50">
+        <div class="h-16 flex items-center justify-center shrink-0 border-b border-slate-200 dark:border-slate-800">
+            <button id="sidebar-toggle" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+                <i data-lucide="menu" class="w-5 h-5 text-slate-600 dark:text-slate-300"></i>
+            </button>
+        </div>
+        
+        <nav class="flex flex-col gap-2 p-2 flex-1 mt-4">
+            <a href="#" class="flex items-center rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
+                <div class="flex items-center justify-center w-12 h-12 shrink-0">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5 text-action-blue"></i>
+                </div>
+                <!-- O texto oculta-se via a classe de estado 'group-[.w-16]' do Tailwind -->
+                <span class="ml-2 font-medium whitespace-nowrap transition-all duration-300 group-[.w-16]:opacity-0 group-[.w-16]:w-0 group-[.w-16]:overflow-hidden group-[.w-16]:ml-0">
+                    Visão Geral
+                </span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Container Principal da Página -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Barra de Navegação -->
+    <nav class="sticky top-0 z-50 glass-card border-b-0 rounded-none !backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i data-lucide="bar-chart-2" class="w-8 h-8 text-action-blue"></i>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">HUBrasil<span class="text-action-blue">Insights</span></h1>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <!-- Avatar do Utilizador -->
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center overflow-hidden border border-slate-300 dark:border-slate-600">
+                        <i data-lucide="user" class="w-5 h-5 text-slate-500 dark:text-slate-400"></i>
+                    </div>
+                    <span class="text-sm font-semibold hidden md:block">Gestão AGHU</span>
+                </div>
+                
+                <!-- Botão Toggle Dark/Light Mode (À Direita do Avatar) -->
+                <button id="theme-toggle" class="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-action-blue" aria-label="Alternar Tema">
+                    <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+        
+        <!-- HEADER / HERO SECTION -->
+        <header class="text-center max-w-4xl mx-auto space-y-4 pt-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-action-blue/10 text-action-blue font-semibold text-xs uppercase tracking-widest mb-2 border border-action-blue/20">
+                <i data-lucide="trending-up" class="w-4 h-4"></i> Relatório Executivo
+            </div>
+            <h2 class="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Comunidade AGHU:<br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-action-blue to-hublue-800 dark:from-action-blue dark:to-blue-300">Análise de Escala e Capacity Planning</span>
+            </h2>
+        </header>
+
+        <!-- SECÇÃO 1: A Assimetria da Escala -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+            
+            <div class="lg:col-span-2 glass-card rounded-2xl p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-action-blue"></i> Assimetria de Escala (Nós de Rede)
+                    </h3>
+                </div>
+                <div class="relative h-64 md:h-80 w-full">
+                    <canvas id="scaleChart"></canvas>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-4 text-center">
+                    Comparativo entre a operação interna atualizada e a expansão gerada pelo Edital 09/2025.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-6">
+                <!-- Cartão de Destaque -->
+                <div class="glass-card rounded-2xl p-8 flex-grow flex flex-col justify-center items-center text-center relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-br from-alert-orange/10 to-alert-red/10 dark:from-alert-orange/20 dark:to-alert-red/20 opacity-50"></div>
+                    <i data-lucide="rocket" class="w-10 h-10 text-alert-orange mb-4"></i>
+                    <h4 class="text-5xl font-black text-slate-900 dark:text-white mb-2">560%</h4>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-alert-orange">Crescimento Exponencial</p>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-4 relative z-10">
+                        A expansão para 280 instituições converte o projeto AGHU na maior operação de ERP hospitalar de código aberto do país, exigindo um novo modelo operacional de "Throughput".
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECÇÃO 2: O Efeito Iceberg (WIP Oculto vs Visível) -->
+        <section class="glass-card rounded-2xl overflow-hidden flex flex-col lg:flex-row">
+            <div class="p-8 lg:w-1/2 flex flex-col justify-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs uppercase tracking-widest mb-4 w-fit">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Análise de Processos
+                </div>
+                <h3 class="text-3xl font-bold text-slate-900 dark:text-white mb-4">O Paradoxo do Efeito Iceberg na TI</h3>
+                <p class="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                    A perceção executiva tende a focar-se na "camada visível" (responder a mensagens instantâneas e e-mails). No entanto, o verdadeiro <strong>Work In Progress (WIP)</strong> que drena a capacidade da equipa encontra-se na camada estrutural submersa. Sem recursos, as validações de infraestrutura formam um gargalo severo.
+                </p>
+            </div>
+            
+            <!-- Representação Visual do Iceberg -->
+            <div class="lg:w-1/2 relative min-h-[400px] font-medium">
+                <!-- Parte Superior (Visível) -->
+                <div class="iceberg-top h-1/3 flex items-center justify-center p-6 text-center text-slate-800">
+                    <div>
+                        <p class="text-xs uppercase tracking-widest font-bold mb-1 opacity-70">A Perceção Visual (A Ponta)</p>
+                        <p class="text-lg flex items-center justify-center gap-2">
+                            <i data-lucide="message-circle" class="w-5 h-5"></i> Responder WhatsApp & E-mails
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Linha d'água -->
+                <div class="iceberg-water-line"></div>
+                
+                <!-- Parte Inferior (Oculta/Técnica) -->
+                <div class="iceberg-bottom h-2/3 flex flex-col justify-center p-8 text-white relative overflow-hidden">
+                    <!-- Fundo decorativo iceberg -->
+                    <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 50% 100%, #ffffff 0%, transparent 60%);"></div>
+                    
+                    <p class="text-xs uppercase tracking-widest font-bold mb-4 opacity-70 text-blue-200">A Realidade Operacional (O Gargalo Submerso)</p>
+                    <ul class="space-y-4 text-sm md:text-base relative z-10">
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="file-check-2" class="w-5 h-5 text-action-blue flex-shrink-0 mt-0.5"></i>
+                            <span>Triagem e Homologação Jurídica de Vínculos (Novas Requisições)</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="server" class="w-5 h-5 text-action-blue flex-shrink-0 mt-0.5"></i>
+                            <span>Auditoria de Infraestrutura Mínima (Apache, WildFly, PostgreSQL)</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="git-merge" class="w-5 h-5 text-action-blue flex-shrink-0 mt-0.5"></i>
+                            <span>Gestão de Versões (Release Management) e Upload de Atualizações</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i data-lucide="users" class="w-5 h-5 text-action-blue flex-shrink-0 mt-0.5"></i>
+                            <span>Reuniões de Especificação, Validação de Requisitos e Suporte N2/N3</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECÇÃO 3: Projeção de Esforço e Limite Operacional -->
+        <section>
+            <h3 class="text-2xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+                <i data-lucide="calculator" class="w-6 h-6 text-action-blue"></i> Projeção de Esforço e Limites (FTE)
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Cartão 1 -->
+                <div class="glass-card rounded-2xl p-6 border-l-4 border-l-action-blue hover:-translate-y-1 transition-transform duration-300">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg text-action-blue dark:text-blue-400">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <h4 class="font-bold text-sm uppercase text-slate-500 dark:text-slate-400">Custo Base de Onboarding</h4>
+                    </div>
+                    <div class="text-3xl font-black text-slate-800 dark:text-white mb-2">12 <span class="text-lg font-normal text-slate-500">horas/mês</span></div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Esforço médio estimado por instituição apenas para validação técnica, jurídica e configuração inicial (sem suporte corretivo).</p>
+                </div>
+
+                <!-- Cartão 2 -->
+                <div class="glass-card rounded-2xl p-6 border-l-4 border-l-hublue-900 hover:-translate-y-1 transition-transform duration-300">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="p-2 bg-slate-200 dark:bg-slate-800 rounded-lg text-hublue-900 dark:text-slate-300">
+                            <i data-lucide="users-2" class="w-5 h-5"></i>
+                        </div>
+                        <h4 class="font-bold text-sm uppercase text-slate-500 dark:text-slate-400">Total Necessário (280 Nós)</h4>
+                    </div>
+                    <div class="text-3xl font-black text-slate-800 dark:text-white mb-2">3.360 <span class="text-lg font-normal text-slate-500">horas</span></div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Volume bruto de horas necessárias para integrar toda a base da comunidade de forma simultânea ou contínua.</p>
+                </div>
+
+                <!-- Cartão 3 -->
+                <div class="glass-card rounded-2xl p-6 border-l-4 border-l-alert-red hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 opacity-5">
+                        <i data-lucide="alert-triangle" class="w-32 h-32"></i>
+                    </div>
+                    <div class="flex items-center gap-3 mb-4 relative z-10">
+                        <div class="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg text-alert-red">
+                            <i data-lucide="activity" class="w-5 h-5"></i>
+                        </div>
+                        <h4 class="font-bold text-sm uppercase text-slate-500 dark:text-slate-400">Análise de Throughput</h4>
+                    </div>
+                    <div class="text-xl font-bold text-alert-red mb-2 relative z-10">Gargalo Estrutural</div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 relative z-10">A lentidão no fluxo <strong>não decorre de falha de gestão de tempo</strong>, mas sim da ausência física de recursos (FTE) para vazão (Throughput) das atividades de auditoria técnica.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECÇÃO 4: Recomendação Estratégica -->
+        <section class="mb-12">
+            <div class="glass-card border border-action-blue/30 dark:border-action-blue/50 rounded-2xl p-1 bg-gradient-to-r from-action-blue/5 to-transparent">
+                <div class="p-6 md:p-8 rounded-xl bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
+                    <h3 class="text-2xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-6 h-6 text-success-green"></i> Recomendação Estratégica Corporativa
+                    </h3>
+                    <p class="text-slate-600 dark:text-slate-300 mb-6">
+                        Para viabilizar as diretrizes do Edital 09/2025 sem comprometer a estabilidade e a qualidade do AGHU, recomenda-se a criação formal de um <strong>Escritório de Gestão de Comunidade (PMO)</strong> segmentado em níveis de suporte.
+                    </p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="bg-hublue-900 text-white font-bold py-1 px-2 rounded text-xs">N1 / N2</span>
+                                <h5 class="font-bold text-slate-800 dark:text-white">Service Desk & Onboarding</h5>
+                            </div>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">Equipa dedicada exclusivamente à triagem documental, homologação de ofícios, validação de pré-requisitos locais e respostas padrão à comunidade.</p>
+                        </div>
+                        
+                        <div class="p-5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="bg-action-blue text-white font-bold py-1 px-2 rounded text-xs">N3 / Eng</span>
+                                <h5 class="font-bold text-slate-800 dark:text-white">Engenharia & Arquitetura Core</h5>
+                            </div>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">Proteção da equipa atual (Sénior) para atuar exclusivamente na Gestão de Releases, especificações de melhorias do sistema e resolução de incidentes críticos de infraestrutura.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p>Documento confidencial gerado para apoio à decisão executiva | HUBrasil Capacity Planning</p>
+    </footer>
+    
+    </div>
+
+    <!-- LÓGICA DO DASHBOARD (Charts e Theme Toggle) -->
+    <script>
+        // 1. Inicialização de Ícones
+        lucide.createIcons();
+
+        // 2. Lógica de Alternância de Tema (Light / Dark Mode)
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const htmlElement = document.documentElement;
+
+        // Verificar preferência guardada ou sistema
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMatchMedia('(prefers-color-scheme: dark)').matches)) {
+            htmlElement.classList.add('dark');
+            themeIcon.setAttribute('data-lucide', 'sun');
+        } else {
+            htmlElement.classList.remove('dark');
+            themeIcon.setAttribute('data-lucide', 'moon');
+        }
+        lucide.createIcons(); // Recarregar ícone inicial
+
+        themeToggleBtn.addEventListener('click', () => {
+            htmlElement.classList.toggle('dark');
+            const isDark = htmlElement.classList.contains('dark');
+            
+            // Atualizar Icon
+            if (isDark) {
+                localStorage.theme = 'dark';
+                themeIcon.setAttribute('data-lucide', 'sun');
+            } else {
+                localStorage.theme = 'light';
+                themeIcon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+            
+            // Atualizar cores do gráfico
+            updateChartColors(isDark);
+        });
+
+        // 2.5 Lógica da Barra Lateral (Toggle de Largura)
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-16');
+        });
+
+        // 3. Renderização do Gráfico (Chart.js)
+        const ctx = document.getElementById('scaleChart').getContext('2d');
+        
+        // Cores baseadas no tema
+        const getChartColors = (isDark) => {
+            return {
+                text: isDark ? '#cbd5e1' : '#475569',
+                grid: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                bar1: '#003366', // Azul Institucional
+                bar2: '#007acc'  // Azul Ação
+            };
+        };
+
+        let currentColors = getChartColors(htmlElement.classList.contains('dark'));
+
+        const scaleChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Operação Core (Atual)', 'Comunidade (Expansão)'],
+                datasets: [{
+                    label: 'Número de Instituições Hospitais',
+                    data: [50, 280],
+                    backgroundColor: [currentColors.bar1, currentColors.bar2],
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barThickness: 60
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleFont: { size: 14, family: 'Inter' },
+                        bodyFont: { size: 14, family: 'Inter', weight: 'bold' },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: currentColors.grid, drawBorder: false },
+                        ticks: { color: currentColors.text, font: { family: 'Inter' } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: currentColors.text, font: { family: 'Inter', weight: '600' } }
+                    }
+                },
+                animation: {
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+
+        // Atualizar as cores do gráfico em tempo real ao mudar o tema
+        function updateChartColors(isDark) {
+            const newColors = getChartColors(isDark);
+            scaleChart.options.scales.y.grid.color = newColors.grid;
+            scaleChart.options.scales.y.ticks.color = newColors.text;
+            scaleChart.options.scales.x.ticks.color = newColors.text;
+            scaleChart.update();
+        }
+    </script>
+</body>
+</html>
